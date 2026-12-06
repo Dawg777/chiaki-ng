@@ -62,6 +62,9 @@ android {
     buildFeatures {
         viewBinding true
         prefab true
+        // LogManager.kt reads BuildConfig.APPLICATION_ID for the FileProvider
+        // authority. AGP 8 no longer generates BuildConfig unless asked to.
+        buildConfig true
     }
 
     compileOptions {
