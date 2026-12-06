@@ -25,7 +25,12 @@ android {
     ndkVersion "28.2.13676358"
 
     defaultConfig {
-        applicationId "com.metallic.chiaki.turbo"
+        applicationId "com.metallic.chiaki"
+        // Side-by-side install alongside the original app without changing the
+        // module namespace (which the native JNI symbol names depend on) or the
+        // FileProvider authority resolution. The installed id becomes
+        // com.metallic.chiaki.turbo via the suffix below.
+        applicationIdSuffix ".turbo"
         minSdk 24
         targetSdk 35
         versionCode 13
