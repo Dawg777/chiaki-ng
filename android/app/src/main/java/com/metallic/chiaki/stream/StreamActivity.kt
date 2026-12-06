@@ -75,6 +75,8 @@ class StreamActivity : AppCompatActivity()
 		binding = ActivityStreamBinding.inflate(layoutInflater)
 		setContentView(binding.root)
 
+		applyLowLatencyDisplaySettings()
+
 		WindowCompat.setDecorFitsSystemWindows(window, false)
 		insetsController = WindowCompat.getInsetsController(window, window.decorView)
 		insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -133,6 +135,41 @@ class StreamActivity : AppCompatActivity()
 				else
 					vibrator.vibrate(1000)
 			})
+		}
+	}
+
+	/**
+	 * Remote Play is a real-time workload, so the display must stay on for the whole
+	 * session and should do as little extra processing as the device allows.
+	 *
+	 * Minimal post-processing asks the panel to skip motion smoothing and similar
+	 * enhancements, which add latency. Requesting the highest refresh rate keeps
+	 * frame pacing steady on high-refresh tablets.
+	 */
+	private fun applyLowLatencyDisplaySettings()
+	{
+		window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+			window.setPreferMinimalPostProcessing(true)
+
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+		{
+			val display = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
+			val modes = display?.supportedModes
+			if(modes != null && modes.isNotEmpty())
+			{
+				val currentMode = display.mode
+				val best = modes
+					.filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+					.maxByOrNull { it.refreshRate }
+				if(best != null)
+				{
+					val params = window.attributes
+					params.preferredDisplayModeId = best.modeId
+					window.attributes = params
+				}
+			}
 		}
 	}
 
