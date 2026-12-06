@@ -59,30 +59,6 @@ jobs:
             "cmake;3.22.1" \
             "ndk;28.2.13676358"
 
-      - name: Fix nullable Android display reference
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt")
-          s = p.read_text()
-          old = '''\t\t\tval display = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
-\t\t\tval modes = display?.supportedModes
-\t\t\tif(modes != null && modes.isNotEmpty())
-\t\t\t{
-\t\t\t\tval currentMode = display.mode
-\t\t\t\tval best = modes'''
-          new = '''\t\t\tval targetDisplay = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
-\t\t\tval modes = targetDisplay?.supportedModes
-\t\t\tif(targetDisplay != null && modes != null && modes.isNotEmpty())
-\t\t\t{
-\t\t\t\tval currentMode = targetDisplay.mode
-\t\t\t\tval best = modes'''
-          if old not in s:
-              raise SystemExit("Expected StreamActivity block was not found")
-          p.write_text(s.replace(old, new, 1))
-          PY
-
       - name: Build ARM64 debug APK
         working-directory: android
         shell: bash

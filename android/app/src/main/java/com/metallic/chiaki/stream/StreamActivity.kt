@@ -74,7 +74,6 @@ class StreamActivity : AppCompatActivity()
 
 		binding = ActivityStreamBinding.inflate(layoutInflater)
 		setContentView(binding.root)
-
 		applyLowLatencyDisplaySettings()
 
 		WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -117,7 +116,6 @@ class StreamActivity : AppCompatActivity()
 			showOverlay()
 		}
 
-		//viewModel.session.attachToTextureView(textureView)
 		viewModel.session.attachToSurfaceView(binding.surfaceView)
 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
 		adjustStreamViewAspect()
@@ -138,14 +136,6 @@ class StreamActivity : AppCompatActivity()
 		}
 	}
 
-	/**
-	 * Remote Play is a real-time workload, so the display must stay on for the whole
-	 * session and should do as little extra processing as the device allows.
-	 *
-	 * Minimal post-processing asks the panel to skip motion smoothing and similar
-	 * enhancements, which add latency. Requesting the highest refresh rate keeps
-	 * frame pacing steady on high-refresh tablets.
-	 */
 	private fun applyLowLatencyDisplaySettings()
 	{
 		window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -155,11 +145,11 @@ class StreamActivity : AppCompatActivity()
 
 		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
 		{
-			val display = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
-			val modes = display?.supportedModes
-			if(modes != null && modes.isNotEmpty())
+			val targetDisplay = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
+			val modes = targetDisplay?.supportedModes
+			if(targetDisplay != null && modes != null && modes.isNotEmpty())
 			{
-				val currentMode = display.mode
+				val currentMode = targetDisplay.mode
 				val best = modes
 					.filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
 					.maxByOrNull { it.refreshRate }
@@ -318,7 +308,7 @@ class StreamActivity : AppCompatActivity()
 						}
 						.setNegativeButton(R.string.action_quit_session) { _, _ -> }
 						.create()
-					dialogContents = CreateErrorDialog
+					dialogContents = StreamQuitDialog
 					dialog.show()
 				}
 			}
@@ -328,16 +318,10 @@ class StreamActivity : AppCompatActivity()
 				if(dialogContents != PinRequestDialog)
 				{
 					dialog?.dismiss()
-
 					val view = layoutInflater.inflate(R.layout.dialog_login_pin, null)
 					val pinEditText = view.findViewById<EditText>(R.id.pinEditText)
-
 					val dialog = MaterialAlertDialogBuilder(this)
-						.setMessage(
-							if(state.pinIncorrect)
-								R.string.alert_message_login_pin_request_incorrect
-							else
-								R.string.alert_message_login_pin_request)
+						.setMessage(if(state.pinIncorrect) R.string.alert_message_login_pin_request_incorrect else R.string.alert_message_login_pin_request)
 						.setView(view)
 						.setPositiveButton(R.string.action_login_pin_connect) { _, _ ->
 							dialog = null
@@ -409,7 +393,7 @@ class TextureViewTransform(private val videoProfile: ConnectVideoProfile, privat
 	private val contentHeight : Float get() = videoProfile.height.toFloat()
 	val viewWidth : Float get() = textureView.width.toFloat()
 	val viewHeight : Float get() = textureView.height.toFloat()
-	private val contentAspect : Float get() =  contentHeight / contentWidth
+	private val contentAspect : Float get() = contentHeight / contentWidth
 
 	fun resolutionFor(mode: TransformMode): Resolution
 		= when(mode)
@@ -439,6 +423,5 @@ class TextureViewTransform(private val videoProfile: ConnectVideoProfile, privat
 		else
 			Resolution(viewHeight / contentAspect, viewHeight)
 }
-
 
 data class Resolution(val width: Float, val height: Float)
