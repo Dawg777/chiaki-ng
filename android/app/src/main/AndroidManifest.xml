@@ -26,13 +26,14 @@
         tools:ignore="GoogleAppIndexingWarning">
 
         <provider
-            android:authorities="${applicationId}.fileprovider"
+            android:authorities="com.metallic.chiaki.fileprovider"
             android:name="androidx.core.content.FileProvider"
             android:grantUriPermissions="true"
             android:exported="false">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/filepaths" />
+                android:resource="@xml/filepaths"
+                />
         </provider>
 
         <activity android:name=".main.MainActivity"
@@ -50,13 +51,14 @@
             android:theme="@style/StreamTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize" />
 
-        <activity android:name=".settings.SettingsActivity" />
+        <activity
+            android:name=".settings.SettingsActivity" />
 
         <activity
             android:name=".regist.RegistActivity"
             android:theme="@style/MageTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize"/>
 
         <activity
             android:name=".regist.RegistExecuteActivity"

@@ -26,22 +26,10 @@ android {
 
     defaultConfig {
         applicationId "com.metallic.chiaki"
-        // Side-by-side install alongside the original app without changing the
-        // module namespace (which the native JNI symbol names depend on) or the
-        // FileProvider authority resolution. The installed id becomes
-        // com.metallic.chiaki.turbo via the suffix below.
-        applicationIdSuffix ".turbo"
         minSdk 24
         targetSdk 35
-        versionCode 13
-        versionName "$chiakiVersion-turbo.1"
-
-        // Honor Pad V9 is ARM64. Excluding unused ABIs keeps this test APK
-        // smaller and ensures its native libraries target the tablet directly.
-        ndk {
-            abiFilters "arm64-v8a"
-        }
-
+        versionCode 12
+        versionName chiakiVersion
         externalNativeBuild {
             cmake {
                 arguments "-DCHIAKI_ENABLE_TESTS=OFF",
@@ -67,9 +55,6 @@ android {
     buildFeatures {
         viewBinding true
         prefab true
-        // LogManager.kt reads BuildConfig.APPLICATION_ID for the FileProvider
-        // authority. AGP 8 no longer generates BuildConfig unless asked to.
-        buildConfig true
     }
 
     compileOptions {

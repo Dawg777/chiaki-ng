@@ -10,6 +10,7 @@
         <item name="android:navigationBarColor">?attr/colorPrimarySurface</item>
         <item name="materialAlertDialogTheme">@style/AppTheme.AlertDialog</item>
         <item name="alertDialogTheme">@style/AppTheme.AlertDialog.NonMaterial</item>
+
         <item name="android:windowActivityTransitions">true</item>
     </style>
 
@@ -53,12 +54,17 @@
         <item name="colorButtonNormal">@color/accent</item>
         <item name="android:textAppearanceButton">@style/MageTheme.TextAppearanceButton</item>
         <item name="android:textColor">?attr/colorOnPrimary</item>
+
         <item name="textAppearanceHeadline1">@style/MageTheme.TextAppearanceHeadline1</item>
+
         <item name="android:colorControlActivated">?attr/colorAccent</item>
         <item name="android:colorControlHighlight">?attr/colorAccent</item>
+
         <item name="textInputStyle">@style/MageTheme.TextInputStyle</item>
+
         <item name="android:windowActivityTransitions">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
         <item name="materialAlertDialogTheme">@style/AppTheme.AlertDialog</item>
     </style>
 
@@ -103,7 +109,5 @@
         <item name="colorAccent">@color/accent</item>
         <item name="materialAlertDialogTheme">@style/AppTheme.AlertDialog</item>
         <item name="android:windowBackground">@color/stream_background</item>
-        <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowNoTitle">true</item>
     </style>
 </resources>
