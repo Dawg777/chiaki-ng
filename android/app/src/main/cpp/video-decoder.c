@@ -10,7 +10,10 @@
 
 #include <string.h>
 
-#define INPUT_BUFFER_TIMEOUT_MS 10
+// Four milliseconds keeps latency low without dropping a complete access unit
+// when the hardware decoder is briefly busy.
+#define INPUT_BUFFER_TIMEOUT_US 4000
+#define OUTPUT_BUFFER_TIMEOUT_US 4000
 
 static void *android_chiaki_video_decoder_output_thread_func(void *user);
 
@@ -88,7 +91,7 @@ void android_chiaki_video_decoder_set_surface(AndroidChiakiVideoDecoder *decoder
 	decoder->window = ANativeWindow_fromSurface(env, surface);
 
 	const char *mime = chiaki_codec_is_h265(decoder->target_codec) ? "video/hevc" : "video/avc";
-	CHIAKI_LOGI(decoder->log, "Initializing decoder with mime %s", mime);
+	CHIAKI_LOGI(decoder->log, "Initializing low-latency decoder with mime %s", mime);
 
 	decoder->codec = AMediaCodec_createDecoderByType(mime);
 	if(!decoder->codec)
@@ -101,6 +104,15 @@ void android_chiaki_video_decoder_set_surface(AndroidChiakiVideoDecoder *decoder
 	AMediaFormat_setString(format, AMEDIAFORMAT_KEY_MIME, mime);
 	AMediaFormat_setInt32(format, AMEDIAFORMAT_KEY_WIDTH, decoder->target_width);
 	AMediaFormat_setInt32(format, AMEDIAFORMAT_KEY_HEIGHT, decoder->target_height);
+
+	// Android/MediaTek codecs ignore unknown keys, while supported codecs use
+	// these hints to avoid deep playback buffering and prioritise real-time work.
+	AMediaFormat_setInt32(format, "low-latency", 1);
+	AMediaFormat_setInt32(format, "priority", 0);
+	AMediaFormat_setFloat(format, "operating-rate", 60.0f);
+	AMediaFormat_setFloat(format, "frame-rate", 60.0f);
+	AMediaFormat_setInt32(format, "vendor.mtk.vdec.lowlatency.enable", 1);
+	AMediaFormat_setInt32(format, "vendor.mtk.video.decode.low.latency", 1);
 
 	media_status_t r = AMediaCodec_configure(decoder->codec, format, decoder->window, NULL, 0);
 	if(r != AMEDIA_OK)
@@ -153,7 +165,7 @@ bool android_chiaki_video_decoder_video_sample(uint8_t *buf, size_t buf_size, in
 
 	while(buf_size > 0)
 	{
-		ssize_t codec_buf_index = AMediaCodec_dequeueInputBuffer(decoder->codec, INPUT_BUFFER_TIMEOUT_MS * 1000);
+		ssize_t codec_buf_index = AMediaCodec_dequeueInputBuffer(decoder->codec, INPUT_BUFFER_TIMEOUT_US);
 		if(codec_buf_index < 0)
 		{
 			CHIAKI_LOGE(decoder->log, "Failed to get input buffer");
@@ -165,19 +177,13 @@ bool android_chiaki_video_decoder_video_sample(uint8_t *buf, size_t buf_size, in
 		uint8_t *codec_buf = AMediaCodec_getInputBuffer(decoder->codec, (size_t)codec_buf_index, &codec_buf_size);
 		size_t codec_sample_size = buf_size;
 		if(codec_sample_size > codec_buf_size)
-		{
-			//CHIAKI_LOGD(decoder->log, "Sample is bigger than buffer, splitting");
 			codec_sample_size = codec_buf_size;
-		}
 		memcpy(codec_buf, buf, codec_sample_size);
-		media_status_t r = AMediaCodec_queueInputBuffer(decoder->codec, (size_t)codec_buf_index, 0, codec_sample_size, decoder->timestamp_cur++, 0); // timestamp just raised by 1 for maximum realtime
-		if(r != AMEDIA_OK)
-		{
-			CHIAKI_LOGE(decoder->log, "AMediaCodec_queueInputBuffer() failed: %d", (int)r);
-		}
+		media_status_t queue_result = AMediaCodec_queueInputBuffer(decoder->codec, (size_t)codec_buf_index, 0, codec_sample_size, decoder->timestamp_cur++, 0);
+		if(queue_result != AMEDIA_OK)
+			CHIAKI_LOGE(decoder->log, "AMediaCodec_queueInputBuffer() failed: %d", (int)queue_result);
 		buf += codec_sample_size;
 		buf_size -= codec_sample_size;
-
 	}
 
 beach:
@@ -192,7 +198,7 @@ static void *android_chiaki_video_decoder_output_thread_func(void *user)
 	while(1)
 	{
 		AMediaCodecBufferInfo info;
-		ssize_t status = AMediaCodec_dequeueOutputBuffer(decoder->codec, &info, -1);
+		ssize_t status = AMediaCodec_dequeueOutputBuffer(decoder->codec, &info, OUTPUT_BUFFER_TIMEOUT_US);
 		if(status >= 0)
 		{
 			AMediaCodec_releaseOutputBuffer(decoder->codec, (size_t)status, info.size != 0);
@@ -209,13 +215,12 @@ static void *android_chiaki_video_decoder_output_thread_func(void *user)
 			chiaki_mutex_unlock(&decoder->codec_mutex);
 			if(shutdown)
 			{
-				CHIAKI_LOGI(decoder->log, "Video Decoder Output Thread detected shutdown after reported error");
+				CHIAKI_LOGI(decoder->log, "Video Decoder Output Thread detected shutdown");
 				break;
 			}
 		}
 	}
 
 	CHIAKI_LOGI(decoder->log, "Video Decoder Output Thread exiting");
-
 	return NULL;
 }

@@ -25,11 +25,18 @@ android {
     ndkVersion "28.2.13676358"
 
     defaultConfig {
-        applicationId "com.metallic.chiaki"
+        applicationId "com.metallic.chiaki.turbo"
         minSdk 24
         targetSdk 35
-        versionCode 12
-        versionName chiakiVersion
+        versionCode 13
+        versionName "$chiakiVersion-turbo.1"
+
+        // Honor Pad V9 is ARM64. Excluding unused ABIs keeps this test APK
+        // smaller and ensures its native libraries target the tablet directly.
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+
         externalNativeBuild {
             cmake {
                 arguments "-DCHIAKI_ENABLE_TESTS=OFF",
